@@ -1,0 +1,65 @@
+# ============================================================
+#  Plantilla .gitignore base - Automatia
+#  Copiar a la raiz de cada proyecto al hacer 'git init'.
+#  Filosofia: por defecto FUERA lo sensible y lo pesado.
+#  Si un dato es parte legitima del proyecto, borra su regla.
+# ============================================================
+
+# --- Secretos y credenciales (NUNCA versionar) ---
+.env
+.env.*
+!.env.example
+.mcp.json
+!.mcp.json.example
+*.key
+*.pem
+*.p12
+*.pfx
+credentials*.json
+service-account*.json
+*.token
+*secret*
+.secrets/
+
+# --- Entornos virtuales y dependencias ---
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+node_modules/
+dist/
+build/
+.next/
+.cache/
+*.egg-info/
+
+# --- Datos / PII / leads (no publicar; borra la regla si el dato es del proyecto) ---
+leads/
+/datos/
+/data/
+*.csv
+*.xlsx
+*.xls
+
+# --- Salidas y multimedia pesada ---
+outputs/
+output/
+work/
+*.mp4
+*.mov
+*.wav
+*.m4a
+*.zip
+*.tar.gz
+
+# --- Config local de Claude Code / herramientas ---
+.claude/settings.local.json
+.playwright-mcp/
+
+# --- Sistema operativo / editor ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

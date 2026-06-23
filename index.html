@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visibilidad de obra</title>
+<style>
+  :root{
+    --bg:#0f1419; --panel:#1a212b; --panel2:#222c38; --line:#2d3a48;
+    --text:#e8edf2; --muted:#8a99a8; --accent:#3da9fc; --accent2:#2b7fd4;
+    --warn-bg:#3a2e1a; --warn-line:#7a5a1e; --warn-text:#f5c451;
+    --ok:#3ecf8e; --mid:#f5c451; --hi:#ff6b6b; --okbg:#15301f; --hibg:#3a1f1f;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.5;padding:24px 18px 70px}
+  .wrap{max-width:1140px;margin:0 auto}
+  header.top{margin-bottom:18px}
+  .eyebrow{color:var(--accent);font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;margin:0 0 4px}
+  h1{margin:0;font-size:25px;font-weight:700;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:14px;margin-top:6px}
+
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 18px;border-bottom:1px solid var(--line)}
+  .tab{background:transparent;border:none;color:var(--muted);font-size:15px;font-weight:600;
+    padding:11px 16px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tab.active{color:var(--text);border-bottom-color:var(--accent)}
+  .tab:hover{color:var(--text)}
+  .view{display:none}
+  .view.active{display:block}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 20px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:15px 16px}
+  .kpi .n{font-size:28px;font-weight:700;line-height:1}
+  .kpi .l{color:var(--muted);font-size:12.5px;margin-top:6px}
+  .kpi.warn .n{color:var(--warn-text)} .kpi.warn{border-color:var(--warn-line)}
+  .kpi.bad .n{color:var(--hi)}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+  .obra{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+  .obra h3{margin:0 0 2px;font-size:16px}
+  .obra .cli{color:var(--muted);font-size:13px;margin-bottom:10px}
+  .fresh{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+  .fresh.ok{background:var(--okbg);color:var(--ok)}
+  .fresh.mid{background:var(--warn-bg);color:var(--warn-text)}
+  .fresh.bad{background:var(--hibg);color:var(--hi)}
+  .fresh.none{background:var(--panel2);color:var(--muted)}
+  .bar{height:7px;background:var(--panel2);border-radius:6px;overflow:hidden;margin:12px 0 4px}
+  .bar > i{display:block;height:100%;background:var(--accent);border-radius:6px}
+  .pct{font-size:12px;color:var(--muted);margin-bottom:10px}
+  .fld{margin:9px 0}
+  .fld .k{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
+  .fld .v{font-size:13.5px;white-space:pre-wrap}
+  .fld .v.na{color:var(--muted);font-style:italic}
+  .tag-add{display:inline-block;background:var(--warn-bg);color:var(--warn-text);border:1px solid var(--warn-line);
+    border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600;margin-top:4px}
+  .obra .who{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+  .obra .who b{color:var(--text)}
+  .lnk{color:var(--accent);cursor:pointer;font-size:12.5px;user-select:none;font-weight:600}
+  .hist{display:none;margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+  .hist.open{display:block}
+  .hist .h{font-size:12.5px;color:var(--muted);margin:8px 0 2px}
+  .hist .h b{color:var(--text)}
+  .hist .row{font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--line)}
+  .hist .row:last-child{border-bottom:none}
+
+  form .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  label.f{display:block;margin-bottom:14px}
+  label.f .lab{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:5px;display:block}
+  label.f .hint{font-size:12px;color:var(--muted);font-style:italic;font-weight:400;text-transform:none;letter-spacing:0}
+  input,select,textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    border-radius:8px;padding:10px 12px;font-size:14.5px;font-family:inherit}
+  textarea{min-height:70px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-bottom:18px}
+  .panel h2{margin:0 0 4px;font-size:18px}
+  .panel .pdesc{color:var(--muted);font-size:13.5px;margin:0 0 18px}
+  .btn{background:var(--accent);color:#04121f;border:none;border-radius:8px;padding:11px 18px;
+    font-size:14.5px;font-weight:700;cursor:pointer}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+  .btn.sm{padding:8px 13px;font-size:13px}
+  .btn.danger{color:var(--hi);border-color:var(--hi)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+  .ok-msg{color:var(--ok);font-size:13.5px;font-weight:600}
+  .newobra{display:none;background:var(--panel2);border:1px dashed var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
+  .newobra.open{display:block}
+
+  .tr{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:12px}
+  .tr .trh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .tr .trh h3{margin:0;font-size:15.5px}
+  .st{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+  .st.pend{background:var(--warn-bg);color:var(--warn-text);border:1px solid var(--warn-line)}
+  .st.done{background:var(--okbg);color:var(--ok)}
+
+  .empty{padding:34px;text-align:center;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+  .banner{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-text);
+    border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:18px}
+  footer{margin-top:30px;color:var(--muted);font-size:12px;text-align:center;line-height:1.7}
+  footer b{color:var(--text)}
+  @media(max-width:680px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .cards{grid-template-columns:1fr}
+    form .grid2{grid-template-columns:1fr}
+    body{padding:18px 14px 60px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Producción / Obra</p>
+    <h1>⚡ Visibilidad de obra</h1>
+    <p class="sub">Parte diario · estado en tiempo real para oficina · traspaso entre supervisores — sin papeles, sin llamadas.</p>
+  </header>
+
+  <div id="demoBanner" class="banner" style="display:none">
+    📌 Estás viendo <b>datos de ejemplo</b> (obras ficticias) para probar la herramienta. Bórralos y mete tus obras reales antes de usarla. Botones abajo del todo.
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-v="tablero">📊 Tablero de obras</button>
+    <button class="tab" data-v="parte">📝 Parte diario</button>
+    <button class="tab" data-v="traspaso">🔁 Traspaso de supervisor</button>
+  </div>
+
+  <div id="syncBar" style="display:none;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 14px;margin-bottom:16px;font-size:13px">
+    <span style="color:var(--ok);font-weight:700">● Backend conectado</span>
+    <span id="syncInfo" style="color:var(--muted)"></span>
+    <span style="flex:1"></span>
+    <button class="btn sm" onclick="syncPull()">🔄 Sincronizar</button>
+  </div>
+
+  <!-- ============ TABLERO ============ -->
+  <section class="view active" id="v-tablero">
+    <div class="kpis">
+      <div class="kpi"><div class="n" id="kObras">0</div><div class="l">Obras activas</div></div>
+      <div class="kpi"><div class="n" id="kHoy">0</div><div class="l">Con parte hoy</div></div>
+      <div class="kpi warn"><div class="n" id="kSin">0</div><div class="l">Sin parte +2 días</div></div>
+      <div class="kpi"><div class="n" id="kTras">0</div><div class="l">Traspasos pendientes</div></div>
+    </div>
+    <div id="cards" class="cards"></div>
+    <div id="cardsEmpty" class="empty" style="display:none">
+      Todavía no hay obras. Ve a <b>Parte diario</b> y crea la primera, o carga datos de ejemplo (abajo).
+    </div>
+  </section>
+
+  <!-- ============ PARTE DIARIO ============ -->
+  <section class="view" id="v-parte">
+    <div class="panel">
+      <h2>Nuevo parte diario</h2>
+      <p class="pdesc">2 minutos al acabar la jornada. Lo que escribas aquí es lo que ve la oficina y lo que recibe el supervisor que entre detrás.</p>
+      <form id="formParte" autocomplete="off">
+        <div class="grid2">
+          <label class="f"><span class="lab">Obra</span>
+            <select id="pObra" required></select>
+          </label>
+          <label class="f"><span class="lab">Fecha</span>
+            <input type="date" id="pFecha" required>
+          </label>
+        </div>
+
+        <div id="newObra" class="newobra">
+          <div class="grid2">
+            <label class="f"><span class="lab">Nombre de la obra nueva</span>
+              <input type="text" id="noNombre" placeholder="Ej. Hotel Marina — iluminación zonas comunes">
+            </label>
+            <label class="f"><span class="lab">Cliente <span class="hint">(opcional)</span></span>
+              <input type="text" id="noCliente" placeholder="Ej. Cadena Marina Hoteles">
+            </label>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <label class="f"><span class="lab">Supervisor que firma el parte</span>
+            <input type="text" id="pSup" placeholder="Nombre del encargado" required>
+          </label>
+          <label class="f"><span class="lab">Avance estimado de la obra <span class="hint">(%)</span></span>
+            <input type="number" id="pAvance" min="0" max="100" placeholder="0–100">
+          </label>
+        </div>
+
+        <label class="f"><span class="lab">✅ Ejecutado hoy</span>
+          <textarea id="pEjec" placeholder="Qué se ha hecho hoy en la obra"></textarea>
+        </label>
+        <label class="f"><span class="lab">⏳ Pendiente</span>
+          <textarea id="pPend" placeholder="Qué queda por hacer / próximos pasos"></textarea>
+        </label>
+        <label class="f"><span class="lab">➕ Adicionales activos <span class="hint">(trabajos fuera de presupuesto que han surgido)</span></span>
+          <textarea id="pAdic" placeholder="Adicionales detectados que hay que presupuestar / confirmar"></textarea>
+        </label>
+        <label class="f"><span class="lab">📦 Materiales en camino / pedidos</span>
+          <textarea id="pMat" placeholder="Material pedido, a la espera, o que falta por pedir"></textarea>
+        </label>
+        <label class="f"><span class="lab">⚠️ Incidencias / notas <span class="hint">(opcional)</span></span>
+          <textarea id="pInc" placeholder="Cualquier cosa que la oficina deba saber"></textarea>
+        </label>
+
+        <div class="btnrow">
+          <button type="submit" class="btn">Guardar parte</button>
+          <span id="parteMsg" class="ok-msg"></span>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ TRASPASO ============ -->
+  <section class="view" id="v-traspaso">
+    <div class="panel">
+      <h2>Generar traspaso de supervisor</h2>
+      <p class="pdesc">Cuando un encargado deja la obra: rellena esto y el que entra recibe el estado completo. Parte del último parte diario, no hay que reescribirlo.</p>
+      <form id="formTras" autocomplete="off">
+        <label class="f"><span class="lab">Obra que se traspasa</span>
+          <select id="tObra" required></select>
+        </label>
+        <div class="grid2">
+          <label class="f"><span class="lab">Supervisor saliente</span>
+            <input type="text" id="tSale" placeholder="Quien deja la obra" required>
+          </label>
+          <label class="f"><span class="lab">Supervisor entrante</span>
+            <input type="text" id="tEntra" placeholder="Quien la recoge" required>
+          </label>
+        </div>
+        <label class="f"><span class="lab">Estado que se entrega <span class="hint">(precargado del último parte — revísalo y ajústalo)</span></span>
+          <textarea id="tResumen" style="min-height:150px" placeholder="Selecciona una obra para precargar su último parte"></textarea>
+        </label>
+        <label class="f"><span class="lab">Avisos del saliente al entrante <span class="hint">(opcional)</span></span>
+          <textarea id="tNotas" placeholder="Contactos en obra, peculiaridades del cliente, cosas que no están en el parte…"></textarea>
+        </label>
+        <div class="btnrow">
+          <button type="submit" class="btn">Generar traspaso</button>
+          <span id="trasMsg" class="ok-msg"></span>
+        </div>
+      </form>
+    </div>
+
+    <h2 style="font-size:17px;margin:24px 0 12px">Traspasos registrados</h2>
+    <div id="trasList"></div>
+    <div id="trasEmpty" class="empty" style="display:none">Aún no hay traspasos registrados.</div>
+  </section>
+
+  <footer>
+    <div><b>MVP — capa ligera.</b> No está conectado a SQL Obras: los datos se guardan en <b>este navegador</b>.
+    Para uso real multi-dispositivo (cada supervisor en su móvil, oficina en tiempo real) se conecta a un backend en la fase de implementación.</div>
+    <div style="margin-top:8px">
+      <button class="btn ghost sm" onclick="exportData()">Exportar datos (JSON)</button>
+      <button class="btn ghost sm" onclick="document.getElementById('importFile').click()">Importar datos</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)">
+      <button class="btn ghost sm" onclick="loadDemo()">Cargar datos de ejemplo</button>
+      <button class="btn ghost sm danger" onclick="wipe()">Borrar todo</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const KEY = "visibilidad-obra-v1";
+const blank = () => ({obras:[], partes:[], traspasos:[], demo:false});
+let DB = load();
+
+function load(){ try{ const r = localStorage.getItem(KEY); return r ? JSON.parse(r) : blank(); }catch(e){ return blank(); } }
+function save(){ localStorage.setItem(KEY, JSON.stringify(DB)); }
+function uid(){ return "id"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function esc(s){ return (s==null?"":String(s)).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function pad2(n){ return String(n).padStart(2,"0"); }
+function isoOf(dt){ return dt.getFullYear()+"-"+pad2(dt.getMonth()+1)+"-"+pad2(dt.getDate()); }
+function todayISO(){ return isoOf(new Date()); }
+function fmtDate(iso){ if(!iso) return "—"; const [y,m,d]=iso.split("-"); return d+"/"+m+"/"+y; }
+function daysAgo(iso){ if(!iso) return null; const a=new Date(iso+"T00:00:00"); const b=new Date(todayISO()+"T00:00:00"); return Math.round((b-a)/86400000); }
+
+// ===== Modo de funcionamiento =====
+// Con URL en BACKEND_URL = sincroniza con un backend propio (webhook).
+// Vacío "" = modo SHOWCASE standalone (local, offline, con "datos de ejemplo").
+const BACKEND_URL = "";
+const BACKEND_ON = !!BACKEND_URL;
+function syncWarn(e){
+  console.warn("[sync] sin contacto con el backend:", e && e.message);
+  const i=document.getElementById("syncInfo");
+  if(i) i.textContent="⚠️ sin conexión — los datos siguen guardados en local";
+}
+async function apiCall(accion, payload){
+  const res = await fetch(BACKEND_URL, {method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(Object.assign({accion}, payload||{}))});
+  if(!res.ok) throw new Error("HTTP "+res.status);
+  try{ return await res.json(); }catch(e){ return null; }
+}
+async function syncPull(){
+  if(!BACKEND_ON) return;
+  try{
+    const [obras,partes,traspasos] = await Promise.all([
+      apiCall("obras_get"), apiCall("partes_get"), apiCall("traspasos_get")
+    ]);
+    if(Array.isArray(obras)) DB.obras=obras;
+    if(Array.isArray(partes)) DB.partes=partes;
+    if(Array.isArray(traspasos)) DB.traspasos=traspasos;
+    DB.demo=false; save();
+    fillObraSelects(); renderTablero(); renderTraspasos();
+    const i=document.getElementById("syncInfo"); if(i) i.textContent="actualizado "+new Date().toLocaleTimeString();
+  }catch(e){ syncWarn(e); }
+}
+
+// ---------- tabs ----------
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");
+  document.getElementById("v-"+t.dataset.v).classList.add("active");
+});
+
+// ---------- helpers de datos ----------
+function lastParte(obraId){
+  const ps = DB.partes.filter(p=>p.obraId===obraId)
+    .sort((a,b)=> (b.fecha.localeCompare(a.fecha)) || (b.ts-a.ts));
+  return ps[0] || null;
+}
+function obraName(id){ const o=DB.obras.find(o=>o.id===id); return o?o.nombre:"(obra borrada)"; }
+
+// ---------- render: selects ----------
+function fillObraSelects(){
+  const opts = DB.obras.map(o=>`<option value="${o.id}">${esc(o.nombre)}</option>`).join("");
+  const pSel = document.getElementById("pObra");
+  pSel.innerHTML = opts + `<option value="__new">➕ Nueva obra…</option>`;
+  togglePNew();
+  const tSel = document.getElementById("tObra");
+  const cur = tSel.value;
+  tSel.innerHTML = `<option value="">— elige obra —</option>` + opts;
+  if([...tSel.options].some(o=>o.value===cur)) tSel.value=cur;
+}
+function togglePNew(){
+  const isNew = document.getElementById("pObra").value==="__new";
+  document.getElementById("newObra").classList.toggle("open", isNew);
+}
+document.getElementById("pObra").addEventListener("change", togglePNew);
+
+// ---------- render: tablero ----------
+function renderTablero(){
+  const wrap = document.getElementById("cards");
+  document.getElementById("cardsEmpty").style.display = DB.obras.length?"none":"block";
+  let hoy=0, sin=0;
+  wrap.innerHTML = DB.obras.map(o=>{
+    const lp = lastParte(o.id);
+    const dd = lp ? daysAgo(lp.fecha) : null;
+    if(dd===0) hoy++;
+    if(dd===null || dd>2) sin++;
+    let fcls="none", ftxt="Sin partes";
+    if(dd===0){fcls="ok";ftxt="Parte de hoy";}
+    else if(dd===1){fcls="ok";ftxt="Ayer";}
+    else if(dd===2){fcls="mid";ftxt="Hace 2 días";}
+    else if(dd!==null){fcls="bad";ftxt=dd+" días sin parte";}
+    const pct = lp && lp.avance!=null && lp.avance!=="" ? Math.max(0,Math.min(100,+lp.avance)) : null;
+    const fld = (k,v,extra="")=>`<div class="fld"><div class="k">${k}</div><div class="v${v&&v.trim()?"":" na"}">${v&&v.trim()?esc(v):"—"}</div>${extra}</div>`;
+    const adicTag = lp && lp.adicionales && lp.adicionales.trim() ? `<span class="tag-add">➕ Adicionales activos</span>` : "";
+    return `<div class="obra">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+        <div><h3>${esc(o.nombre)}</h3><div class="cli">${esc(o.cliente||"")}</div></div>
+        <span class="fresh ${fcls}">${ftxt}</span>
+      </div>
+      ${pct!=null?`<div class="bar"><i style="width:${pct}%"></i></div><div class="pct">${pct}% ejecutado</div>`:""}
+      ${lp?`
+        ${fld("✅ Ejecutado", lp.ejecutado)}
+        ${fld("⏳ Pendiente", lp.pendiente)}
+        ${fld("➕ Adicionales", lp.adicionales, lp.adicionales&&lp.adicionales.trim()?"":adicTag)}
+        ${fld("📦 Materiales", lp.materiales)}
+        ${lp.incidencias&&lp.incidencias.trim()?fld("⚠️ Incidencias", lp.incidencias):""}
+        <div class="who">Último parte: <b>${fmtDate(lp.fecha)}</b> · ${esc(lp.supervisor||"—")}
+          &nbsp;·&nbsp; <span class="lnk" onclick="toggleHist('${o.id}')">ver historial (${DB.partes.filter(p=>p.obraId===o.id).length})</span>
+        </div>
+        <div class="hist" id="hist-${o.id}">${renderHist(o.id)}</div>
+      `:`<div class="fld"><div class="v na">Sin partes todavía.</div></div>`}
+    </div>`;
+  }).join("");
+  document.getElementById("kObras").textContent = DB.obras.length;
+  document.getElementById("kHoy").textContent = hoy;
+  document.getElementById("kSin").textContent = sin;
+  document.getElementById("kTras").textContent = DB.traspasos.filter(t=>!t.recibido).length;
+  document.getElementById("demoBanner").style.display = DB.demo?"block":"none";
+}
+function renderHist(obraId){
+  const ps = DB.partes.filter(p=>p.obraId===obraId).sort((a,b)=>(b.fecha.localeCompare(a.fecha))||(b.ts-a.ts));
+  if(!ps.length) return "";
+  return ps.map(p=>`<div class="row"><b>${fmtDate(p.fecha)}</b> · ${esc(p.supervisor||"—")}${p.avance!=null&&p.avance!==""?` · ${p.avance}%`:""}<br>
+    ${p.ejecutado&&p.ejecutado.trim()?"✅ "+esc(p.ejecutado):"<span style='color:var(--muted)'>sin detalle de ejecución</span>"}</div>`).join("");
+}
+function toggleHist(id){ document.getElementById("hist-"+id).classList.toggle("open"); }
+
+// ---------- parte diario ----------
+document.getElementById("formParte").addEventListener("submit", e=>{
+  e.preventDefault();
+  let obraId = document.getElementById("pObra").value;
+  if(obraId==="__new"){
+    const nombre = document.getElementById("noNombre").value.trim();
+    if(!nombre){ alert("Pon un nombre a la obra nueva."); return; }
+    obraId = uid();
+    DB.obras.push({id:obraId, nombre, cliente:document.getElementById("noCliente").value.trim()});
+  }
+  const sup = document.getElementById("pSup").value.trim();
+  const parte = {
+    id:uid(), obraId, fecha:document.getElementById("pFecha").value || todayISO(),
+    supervisor:sup,
+    avance:document.getElementById("pAvance").value,
+    ejecutado:document.getElementById("pEjec").value.trim(),
+    pendiente:document.getElementById("pPend").value.trim(),
+    adicionales:document.getElementById("pAdic").value.trim(),
+    materiales:document.getElementById("pMat").value.trim(),
+    incidencias:document.getElementById("pInc").value.trim(),
+    ts:Date.now()
+  };
+  DB.partes.push(parte);
+  // el supervisor del último parte pasa a ser el actual de la obra
+  const o = DB.obras.find(o=>o.id===obraId); if(o && sup) o.supervisorActual = sup;
+  save();
+  if(BACKEND_ON){ if(o) apiCall("obra_upsert",{obra:o}).catch(syncWarn); apiCall("parte_insert",{parte}).catch(syncWarn); }
+  e.target.reset();
+  document.getElementById("pFecha").value = todayISO();
+  fillObraSelects();
+  renderTablero(); renderTraspasos();
+  const msg=document.getElementById("parteMsg"); msg.textContent="✓ Parte guardado. Visible ya en el tablero.";
+  setTimeout(()=>msg.textContent="",4000);
+});
+
+// ---------- traspaso ----------
+document.getElementById("tObra").addEventListener("change", ()=>{
+  const id = document.getElementById("tObra").value;
+  const lp = id ? lastParte(id) : null;
+  const o = DB.obras.find(o=>o.id===id);
+  if(o && o.supervisorActual) document.getElementById("tSale").value = o.supervisorActual;
+  if(lp){
+    document.getElementById("tResumen").value =
+`ESTADO A FECHA ${fmtDate(lp.fecha)} (último parte de ${lp.supervisor||"—"})${lp.avance!=null&&lp.avance!==""?` · ${lp.avance}% ejecutado`:""}
+
+✅ EJECUTADO:
+${lp.ejecutado||"—"}
+
+⏳ PENDIENTE:
+${lp.pendiente||"—"}
+
+➕ ADICIONALES ACTIVOS:
+${lp.adicionales||"—"}
+
+📦 MATERIALES EN CAMINO:
+${lp.materiales||"—"}${lp.incidencias&&lp.incidencias.trim()?`
+
+⚠️ INCIDENCIAS:
+${lp.incidencias}`:""}`;
+  } else if(id){
+    document.getElementById("tResumen").value = "(Esta obra no tiene partes todavía. Escribe el estado a mano.)";
+  }
+});
+document.getElementById("formTras").addEventListener("submit", e=>{
+  e.preventDefault();
+  const obraId = document.getElementById("tObra").value;
+  if(!obraId){ alert("Elige la obra que se traspasa."); return; }
+  const entra = document.getElementById("tEntra").value.trim();
+  const traspaso = {
+    id:uid(), obraId,
+    sale:document.getElementById("tSale").value.trim(),
+    entra,
+    resumen:document.getElementById("tResumen").value.trim(),
+    notas:document.getElementById("tNotas").value.trim(),
+    fecha:todayISO(), ts:Date.now(), recibido:false, recibidoTs:null
+  };
+  DB.traspasos.push(traspaso);
+  // el entrante pasa a ser el supervisor actual de la obra
+  const o = DB.obras.find(o=>o.id===obraId); if(o && entra) o.supervisorActual = entra;
+  save();
+  if(BACKEND_ON){ if(o) apiCall("obra_upsert",{obra:o}).catch(syncWarn); apiCall("traspaso_insert",{traspaso}).catch(syncWarn); }
+  e.target.reset();
+  fillObraSelects(); renderTraspasos(); renderTablero();
+  const msg=document.getElementById("trasMsg"); msg.textContent="✓ Traspaso generado.";
+  setTimeout(()=>msg.textContent="",4000);
+});
+function renderTraspasos(){
+  const list = document.getElementById("trasList");
+  const arr = [...DB.traspasos].sort((a,b)=>b.ts-a.ts);
+  document.getElementById("trasEmpty").style.display = arr.length?"none":"block";
+  list.innerHTML = arr.map(t=>`<div class="tr">
+    <div class="trh">
+      <h3>${esc(obraName(t.obraId))}</h3>
+      <span class="st ${t.recibido?"done":"pend"}">${t.recibido?"✓ Recibido":"Pendiente de recibir"}</span>
+    </div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:10px">
+      ${fmtDate(t.fecha)} · <b style="color:var(--text)">${esc(t.sale||"—")}</b> → <b style="color:var(--text)">${esc(t.entra||"—")}</b>
+      ${t.recibido&&t.recibidoTs?` · recibido el ${fmtDate(t.recibidoTs)}`:""}
+    </div>
+    <div class="fld"><div class="v" style="font-size:13px">${esc(t.resumen).replace(/\n/g,"<br>")}</div></div>
+    ${t.notas&&t.notas.trim()?`<div class="fld"><div class="k">Avisos del saliente</div><div class="v" style="font-size:13px">${esc(t.notas).replace(/\n/g,"<br>")}</div></div>`:""}
+    <div class="btnrow">
+      ${t.recibido?"":`<button class="btn sm" onclick="recibir('${t.id}')">✓ El entrante lo ha recibido</button>`}
+      <button class="btn ghost sm danger" onclick="delTras('${t.id}')">Eliminar</button>
+    </div>
+  </div>`).join("");
+}
+function recibir(id){ const t=DB.traspasos.find(t=>t.id===id); if(t){t.recibido=true;t.recibidoTs=todayISO();save();renderTraspasos();renderTablero(); if(BACKEND_ON) apiCall("recibir_update",{traspaso:t}).catch(syncWarn);} }
+function delTras(id){ if(!confirm("¿Eliminar este traspaso?"))return; DB.traspasos=DB.traspasos.filter(t=>t.id!==id); save(); renderTraspasos(); renderTablero(); }
+
+// ---------- datos: export / import / demo / wipe ----------
+function exportData(){
+  const blob = new Blob([JSON.stringify(DB,null,2)], {type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="visibilidad-obra-"+todayISO()+".json"; a.click();
+}
+function importData(ev){
+  const f=ev.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result);
+    if(!d.obras||!d.partes){ alert("El archivo no tiene el formato esperado."); return; }
+    DB={obras:d.obras||[],partes:d.partes||[],traspasos:d.traspasos||[],demo:!!d.demo};
+    save(); fillObraSelects(); renderTablero(); renderTraspasos();
+    alert("Datos importados.");
+  }catch(e){ alert("No se pudo leer el archivo: "+e.message); } };
+  r.readAsText(f); ev.target.value="";
+}
+function wipe(){
+  if(!confirm("Esto borra TODAS las obras, partes y traspasos de este navegador. ¿Seguro?"))return;
+  DB=blank(); save(); fillObraSelects(); renderTablero(); renderTraspasos();
+}
+function loadDemo(){
+  if(DB.obras.length && !confirm("Esto reemplaza los datos actuales por el ejemplo. ¿Continuar?"))return;
+  const d = todayISO();
+  const minus = n=>{ const x=new Date(); x.setHours(0,0,0,0); x.setDate(x.getDate()-n); return isoOf(x); };
+  const o1=uid(), o2=uid(), o3=uid(), o4=uid();
+  DB = { demo:true, obras:[
+      {id:o1, nombre:"Hotel Marina — iluminación zonas comunes", cliente:"Marina Hoteles", supervisorActual:"Carlos"},
+      {id:o2, nombre:"Nave logística Pol. Sur — instalación eléctrica", cliente:"Logística Vega S.L.", supervisorActual:"Antonio"},
+      {id:o3, nombre:"Reforma oficinas Torre Diagonal — control KNX", cliente:"Inmobiliaria Diagonal", supervisorActual:"David"},
+      {id:o4, nombre:"Centro comercial La Vega — alumbrado parking", cliente:"CC La Vega", supervisorActual:"Carlos"}
+    ],
+    partes:[
+      {id:uid(),obraId:o1,fecha:d,supervisor:"Carlos",avance:65,ejecutado:"Montadas líneas de la planta baja y recepción. Probadas tiras LED del hall.",pendiente:"Plantas 1 y 2. Falta ajustar escenas de iluminación del salón de eventos.",adicionales:"El cliente pide iluminación extra en el office de cocina (no presupuestado).",materiales:"Driver DALI x6 — pedido, llega el jueves.",incidencias:"",ts:Date.now()},
+      {id:uid(),obraId:o1,fecha:minus(1),supervisor:"Carlos",avance:55,ejecutado:"Cableado de recepción.",pendiente:"Montaje tiras hall.",adicionales:"",materiales:"",incidencias:"",ts:Date.now()-1},
+      {id:uid(),obraId:o2,fecha:minus(3),supervisor:"Antonio",avance:40,ejecutado:"Bandejas y tubo en zona de muelles. Cuadro secundario montado.",pendiente:"Tirada de fuerza a estanterías altas. Conexionado del cuadro general.",adicionales:"Falta definir alimentación de las cámaras (lo pide el cliente ahora).",materiales:"Cable RZ1 4x16 — pendiente de pedir.",incidencias:"Acceso a muelles cerrado por las mañanas, solo se puede trabajar de tarde.",ts:Date.now()},
+      {id:uid(),obraId:o3,fecha:d,supervisor:"David",avance:80,ejecutado:"Programación KNX de despachos 1-6 terminada. Persianas motorizadas funcionando.",pendiente:"Sala de juntas y pruebas de integración con el sistema de clima.",adicionales:"",materiales:"Pantalla táctil de control — entregada.",incidencias:"",ts:Date.now()},
+      {id:uid(),obraId:o4,fecha:minus(4),supervisor:"Carlos",avance:25,ejecutado:"Replanteo de columnas del parking nivel -1.",pendiente:"Tirada de líneas y montaje de proyectores LED.",adicionales:"",materiales:"Proyectores 150W x40 — en almacén, listos.",incidencias:"",ts:Date.now()}
+    ],
+    traspasos:[
+      {id:uid(),obraId:o2,fecha:minus(2),sale:"Antonio",entra:"Miguel",
+        resumen:"ESTADO A FECHA "+fmtDate(minus(3))+" (último parte de Antonio) · 40% ejecutado\n\n✅ EJECUTADO:\nBandejas y tubo en zona de muelles. Cuadro secundario montado.\n\n⏳ PENDIENTE:\nTirada de fuerza a estanterías altas. Conexionado del cuadro general.\n\n➕ ADICIONALES ACTIVOS:\nFalta definir alimentación de las cámaras (lo pide el cliente ahora).\n\n📦 MATERIALES EN CAMINO:\nCable RZ1 4x16 — pendiente de pedir.",
+        notas:"El jefe de obra del cliente es Ramón, solo está por las tardes. Ojo con el acceso a muelles por la mañana.",
+        ts:Date.now(),recibido:false,recibidoTs:null}
+    ]
+  };
+  save(); fillObraSelects(); renderTablero(); renderTraspasos();
+  document.querySelector('.tab[data-v="tablero"]').click();
+}
+
+// ---------- init ----------
+document.getElementById("pFecha").value = todayISO();
+fillObraSelects(); renderTablero(); renderTraspasos();
+if(BACKEND_ON){ document.getElementById("syncBar").style.display="flex"; syncPull(); }
+</script>
+</body>
+</html>
